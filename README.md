@@ -1,14 +1,8 @@
 # BookLooppppppppppp
 
-Borrow and lend books with other students.
+Borrow and lend books with other students on your campus.
 
 <img src="assets/brand/logo.png" alt="BookLoop logo" width="150">
-
-## Screenshots
-
-<img width="250" alt="5913bd61-286a-4fe2-a51f-c9077fed0560" src="https://github.com/user-attachments/assets/c0821529-5a4a-422f-aae2-03407859cfea" />
-<img width="250" alt="be11f4ad-9503-4cc9-bc8e-d7f3520780f7" src="https://github.com/user-attachments/assets/ed08f929-990a-4553-bfaa-0d6985bfe42f" />
-<img width="250" alt="f8b47a97-25e6-4265-8c90-6a3fd5147769" src="https://github.com/user-attachments/assets/0551d07b-df11-4f6b-901c-c1808f8b14e6" />
 
 ## Backend: Firebase only
 
