@@ -2,7 +2,7 @@
 
 Borrow and lend books with other students.
 
-![logo](assets/brand/logo.png)
+<img src="assets/brand/logo.png" alt="BookLoop logo" width="150">
 
 ## Backend: Firebase only
 
