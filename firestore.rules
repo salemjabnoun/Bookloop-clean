@@ -1,0 +1,160 @@
+rules_version = '2';
+
+// BookLoop has no server of its own: these rules are what keeps students from
+// touching each other's data. Deploy with `firebase deploy --only firestore`.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    // Lending and borrowing need a confirmed email address.
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function seedDone() { return exists(/databases/$(database)/documents/meta/seed); }
+    function isSeedId(id) { return id is string && id.matches('seed_[a-z]+'); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function text(v, max) { return v is string && v.size() <= max; }
+    function filled(v, max) { return text(v, max) && v.size() > 0; }
+
+    // ----------------------------------------------------------------------
+    // Seed marker and library-card counter
+    // ----------------------------------------------------------------------
+    match /meta/seed {
+      allow read: if true;
+      allow create: if signedIn() && !seedDone();
+    }
+
+    match /meta/counters {
+      allow read: if true;
+      allow create: if signedIn() && !seedDone() && request.resource.data.users is int;
+      // A new account takes the next number, and writes its profile with it.
+      allow update: if signedIn()
+        && request.resource.data.keys().hasOnly(['users'])
+        && request.resource.data.users == resource.data.users + 1
+        && !exists(/databases/$(database)/documents/users/$(me()))
+        && getAfter(/databases/$(database)/documents/users/$(me())).data.number == request.resource.data.users;
+    }
+
+    // ----------------------------------------------------------------------
+    // Students
+    // ----------------------------------------------------------------------
+    match /users/{uid} {
+      allow read: if signedIn();
+
+      allow create: if signedIn() && uid == me()
+        && request.resource.data.keys().hasOnly(['name', 'year', 'programme', 'genres', 'number', 'avatar', 'createdAt'])
+        && filled(request.resource.data.name, 60)
+        && request.resource.data.genres is list && request.resource.data.genres.size() <= 20
+        && request.resource.data.number == getAfter(/databases/$(database)/documents/meta/counters).data.users;
+
+      allow update: if signedIn() && uid == me()
+        && changed().hasOnly(['name', 'year', 'genres', 'avatar'])
+        && filled(request.resource.data.name, 60)
+        && request.resource.data.genres is list && request.resource.data.genres.size() <= 20;
+
+      // Demo students, written once by the first account.
+      allow create, update: if signedIn() && isSeedId(uid) && !seedDone();
+
+      // Email, phone, favourites, reading list, liked daily quotes.
+      match /private/{docId} {
+        allow read, write: if signedIn() && uid == me();
+      }
+
+      match /quotes/{quoteId} {
+        allow read, delete: if signedIn() && uid == me();
+        allow create, update: if signedIn() && uid == me()
+          && filled(request.resource.data.text, 600)
+          // A book, an author, both, or no reference at all.
+          && text(request.resource.data.book, 200)
+          && (request.resource.data.get('author', null) == null || text(request.resource.data.author, 120));
+      }
+    }
+
+    // ----------------------------------------------------------------------
+    // Books on campus (public: the login screen counts them)
+    // ----------------------------------------------------------------------
+    match /books/{bookId} {
+      allow read: if true;
+
+      allow create: if verified()
+        && request.resource.data.ownerId == me()
+        && request.resource.data.loan == null
+        && filled(request.resource.data.title, 160)
+        && filled(request.resource.data.author, 120)
+        && text(request.resource.data.description, 600);
+
+      // The owner edits the book, and sets `loan` when accepting or returning.
+      allow update: if signedIn()
+        && resource.data.ownerId == me()
+        && request.resource.data.ownerId == me()
+        && filled(request.resource.data.title, 160)
+        // Taking a book back or pausing lending is always possible.
+        && (verified() || !((resource.data.loan == null && request.resource.data.loan != null)
+          || (resource.data.available != true && request.resource.data.available == true)));
+
+      // Demo students lend at once: the borrower marks the book out, and back in.
+      allow update: if signedIn()
+        && isSeedId(resource.data.ownerId)
+        && changed().hasOnly(['loan'])
+        && ((verified() && resource.data.loan == null && request.resource.data.loan.borrowerId == me())
+          || (resource.data.loan != null && resource.data.loan.borrowerId == me() && request.resource.data.loan == null));
+
+      allow create, update: if signedIn() && isSeedId(request.resource.data.ownerId) && !seedDone();
+
+      allow delete: if signedIn() && resource.data.ownerId == me() && resource.data.loan == null;
+    }
+
+    // ----------------------------------------------------------------------
+    // Borrow requests
+    // ----------------------------------------------------------------------
+    match /requests/{requestId} {
+      allow read: if signedIn() && (resource.data.fromId == me() || resource.data.toId == me());
+
+      allow create: if verified()
+        && request.resource.data.fromId == me()
+        && request.resource.data.toId != me()
+        && request.resource.data.toId == get(/databases/$(database)/documents/books/$(request.resource.data.bookId)).data.ownerId
+        && request.resource.data.lengthDays in [7, 14, 21]
+        && text(request.resource.data.message, 400)
+        && (request.resource.data.state == 'pending'
+          || (request.resource.data.state == 'accepted' && isSeedId(request.resource.data.toId)));
+
+      // The owner accepts or declines; the sender can cancel. Once only.
+      allow update: if signedIn()
+        && resource.data.state == 'pending'
+        && changed().hasOnly(['state', 'answeredAt'])
+        && ((resource.data.toId == me() && request.resource.data.state == 'declined')
+          || (resource.data.toId == me() && request.resource.data.state == 'accepted' && verified())
+          || (resource.data.fromId == me() && request.resource.data.state == 'cancelled'));
+    }
+
+    // ----------------------------------------------------------------------
+    // Loans (they carry both phone numbers, so only the two students see them)
+    // ----------------------------------------------------------------------
+    match /loans/{loanId} {
+      allow read: if signedIn() && (resource.data.lenderId == me() || resource.data.borrowerId == me());
+
+      allow create: if verified()
+        && request.resource.data.returnedAt == null
+        && request.resource.data.lenderId == getAfter(/databases/$(database)/documents/books/$(request.resource.data.bookId)).data.ownerId
+        && (request.resource.data.lenderId == me()
+          || (request.resource.data.borrowerId == me() && isSeedId(request.resource.data.lenderId)));
+
+      allow update: if signedIn()
+        && resource.data.returnedAt == null
+        && changed().hasOnly(['returnedAt'])
+        && (resource.data.lenderId == me()
+          || (resource.data.borrowerId == me() && isSeedId(resource.data.lenderId)));
+    }
+
+    // ----------------------------------------------------------------------
+    // Photos: small JPEGs (Cloud Storage would need the paid Blaze plan)
+    // ----------------------------------------------------------------------
+    match /images/{imageId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.owner == me()
+        && request.resource.data.data is bytes
+        && request.resource.data.data.size() < 750 * 1024;
+      allow delete: if signedIn() && resource.data.owner == me();
+    }
+  }
+}
