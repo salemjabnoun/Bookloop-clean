@@ -150,7 +150,7 @@ flutter build apk --release
 
 The file is created at `build/app/outputs/flutter-apk/app-release.apk`.
 
-## Run the backend
+## Run the backend 
 
 The backend is hosted by Firebase: there is no server to start. Choose one of
 these options only if you want your own backend.
