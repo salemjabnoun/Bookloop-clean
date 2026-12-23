@@ -1,6 +1,6 @@
 # BookLoop
 
-Borrow and lend books with other students on your campus.
+Borrow and lend books with other students on your campus
 
 Mobile development project, SUP'COM, 2026/2027.
 
