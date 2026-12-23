@@ -1,6 +1,6 @@
 # BookLoop
 
-Borrow and lend books with other students on your campus.
+Borrow and lend books with other students on your campus
 
 <img src="assets/brand/logo.png" alt="BookLoop logo" width="150">
 
