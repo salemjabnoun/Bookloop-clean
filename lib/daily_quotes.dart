@@ -16,7 +16,7 @@ const dailyQuotes = [
       'Carnets', '19th c.'),
   ('Chaque lecteur est, quand il lit, le propre lecteur de soi-même.', 'Marcel Proust', 'Le Temps retrouvé', '1927'),
   ('Many a man has dated a new era in his life from the reading of a book.', 'Henry David Thoreau', 'Walden', '1854'),
-  ('The more that you read, the more things you will know.', 'Mark Twain', 'attributed', '19th c.'),
+  ('There is no Frigate like a Book to take us Lands away.', 'Emily Dickinson', 'Poems', '19th c.'),
   ('Tell me and I forget. Teach me and I remember. Involve me and I learn.', 'Benjamin Franklin', 'attributed', '18th c.'),
   ('A journey of a thousand miles begins with a single step.', 'Lao Tzu', 'Tao Te Ching', '4th c. BC'),
   ('Reading is to the mind what exercise is to the body.', 'Richard Steele', 'The Tatler', '1710'),

@@ -33,10 +33,11 @@ class ShelfScreen extends StatelessWidget {
                     onChanged: (i) => ShellController.shelfTab.value = i,
                   ),
                   const SizedBox(height: 20),
+                  // Not const: Flutter skips const widgets, so they would miss new data.
                   switch (tab) {
-                    0 => const _ReadingList(),
-                    1 => const _Quotes(),
-                    _ => const _Favorites(),
+                    0 => _ReadingList(),
+                    1 => _Quotes(),
+                    _ => _Favorites(),
                   },
                 ],
               ),
