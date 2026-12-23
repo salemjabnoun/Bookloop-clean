@@ -6,7 +6,7 @@ Borrow and lend books with other students on your campus
 
 **Download the Android app:** [BookLoop v1.1.0 (APK)](https://github.com/salemjabnoun/Bookloop-clean/releases/tag/v1.1.0)
 
-## Screenshots
+## Screenshots 
 
 <p align="center">
   <img width="250" alt="BookLoop screenshot 1" src="https://github.com/user-attachments/assets/c0821529-5a4a-422f-aae2-03407859cfea" />
